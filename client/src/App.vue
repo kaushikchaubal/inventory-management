@@ -2,30 +2,22 @@
   <div class="app">
     <header class="top-nav">
       <div class="nav-container">
+        <button
+          type="button"
+          class="menu-button"
+          :aria-expanded="String(drawerOpen)"
+          aria-controls="app-sidebar"
+          :aria-label="drawerOpen ? t('nav.closeMenu') : t('nav.openMenu')"
+          @click="toggleDrawer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
         <div class="logo">
           <h1>{{ t('nav.companyName') }}</h1>
           <span class="subtitle">{{ t('nav.subtitle') }}</span>
         </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
-        </nav>
         <LanguageSwitcher />
         <ProfileMenu
           @show-profile-details="showProfileDetails = true"
@@ -33,10 +25,15 @@
         />
       </div>
     </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+    <div class="app-body">
+      <SidebarNav />
+      <div class="content-column">
+        <FilterBar />
+        <main class="main-content">
+          <router-view />
+        </main>
+      </div>
+    </div>
 
     <ProfileDetailsModal
       :is-open="showProfileDetails"
@@ -64,6 +61,8 @@ import ProfileMenu from './components/ProfileMenu.vue'
 import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
+import SidebarNav from './components/SidebarNav.vue'
+import { useSidebar } from './composables/useSidebar'
 
 export default {
   name: 'App',
@@ -72,11 +71,13 @@ export default {
     ProfileMenu,
     ProfileDetailsModal,
     TasksModal,
-    LanguageSwitcher
+    LanguageSwitcher,
+    SidebarNav
   },
   setup() {
     const { currentUser } = useAuth()
     const { t } = useI18n()
+    const { drawerOpen, toggleDrawer } = useSidebar()
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
@@ -150,6 +151,8 @@ export default {
 
     return {
       t,
+      drawerOpen,
+      toggleDrawer,
       showProfileDetails,
       showTasks,
       tasks,
@@ -200,14 +203,10 @@ body {
   height: 70px;
 }
 
-.nav-container > .nav-tabs {
+.nav-container > .language-switcher {
   margin-left: auto;
-  margin-right: 1rem;
 }
 
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
 
 .logo {
   display: flex;
@@ -230,40 +229,67 @@ body {
   border-left: 1px solid #e2e8f0;
 }
 
-.nav-tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
+.menu-button {
+  display: none; /* shown on small screens only */
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 0.75rem;
   color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
+  background: transparent;
+  border: 1px solid #e2e8f0;
   border-radius: 6px;
-  transition: all 0.2s ease;
-  position: relative;
+  cursor: pointer;
 }
 
-.nav-tabs a:hover {
+.menu-button:hover {
   color: #0f172a;
   background: #f1f5f9;
 }
 
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
+.menu-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
-.nav-tabs a.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
+.menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Sidebar + content sit side by side below the header */
+.app-body {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+}
+
+/* min-width: 0 lets wide tables/charts scroll instead of stretching the column */
+.content-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .menu-button {
+    display: flex;
+  }
+
+  .nav-container {
+    padding: 0 1rem;
+  }
+
+  /* Header is too tight for the subtitle on phones */
+  .subtitle {
+    display: none;
+  }
+
+  .main-content {
+    padding: 1rem;
+  }
 }
 
 .main-content {
